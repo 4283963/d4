@@ -1,0 +1,141 @@
+syntax = "proto3";
+
+package matching;
+
+option go_package = "matching-engine/proto";
+
+enum OrderSide {
+  BUY = 0;
+  SELL = 1;
+}
+
+enum OrderType {
+  LIMIT = 0;
+  MARKET = 1;
+  ICEBERG = 2;
+}
+
+enum OrderStatus {
+  PENDING = 0;
+  PARTIAL_FILLED = 1;
+  FULLY_FILLED = 2;
+  CANCELLED = 3;
+}
+
+message Order {
+  string order_id = 1;
+  string symbol = 2;
+  OrderSide side = 3;
+  OrderType type = 4;
+  double price = 5;
+  double quantity = 6;
+  double filled_quantity = 7;
+  OrderStatus status = 8;
+  int64 created_at = 9;
+  double iceberg_visible_quantity = 10;
+  double iceberg_total_quantity = 11;
+  double iceberg_current_visible = 12;
+}
+
+message Trade {
+  string trade_id = 1;
+  string symbol = 2;
+  double price = 3;
+  double quantity = 4;
+  string buyer_order_id = 5;
+  string seller_order_id = 6;
+  int64 timestamp = 7;
+  double buyer_remaining = 8;
+  double seller_remaining = 9;
+  double slippage_bps = 10;
+  bool is_iceberg_trade = 11;
+  string iceberg_parent_order_id = 12;
+  double mid_price = 13;
+}
+
+message SlippageAnalysis {
+  string symbol = 1;
+  double total_slippage_bps = 2;
+  double average_slippage_bps = 3;
+  double explicit_slippage_bps = 4;
+  double implicit_slippage_bps = 5;
+  double volume_weighted_slippage_bps = 6;
+  int64 trade_count = 7;
+  int64 iceberg_trade_count = 8;
+  double total_volume = 9;
+  double iceberg_volume = 10;
+  int64 window_start = 11;
+  int64 window_end = 12;
+  repeated double slippage_series = 13;
+  repeated double price_impact_series = 14;
+}
+
+message IcebergOrderStatus {
+  string parent_order_id = 1;
+  string symbol = 2;
+  OrderSide side = 3;
+  double price = 4;
+  double total_quantity = 5;
+  double visible_quantity = 6;
+  double filled_quantity = 7;
+  double remaining_quantity = 8;
+  double current_visible_remaining = 9;
+  int32 refresh_count = 10;
+  int64 created_at = 11;
+  repeated string child_order_ids = 12;
+}
+
+message SlippageRequest {
+  string symbol = 1;
+  int32 window_seconds = 2;
+}
+
+message OrderRequest {
+  string symbol = 1;
+  OrderSide side = 2;
+  OrderType type = 3;
+  double price = 4;
+  double quantity = 5;
+  string client_id = 6;
+  double iceberg_visible_quantity = 7;
+}
+
+message OrderResponse {
+  string order_id = 1;
+  OrderStatus status = 2;
+  double filled_quantity = 3;
+  double average_price = 4;
+  repeated Trade trades = 5;
+}
+
+message CancelRequest {
+  string order_id = 1;
+  string symbol = 2;
+}
+
+message CancelResponse {
+  bool success = 1;
+  string order_id = 2;
+}
+
+message MarketDataRequest {
+  string symbol = 1;
+}
+
+message MarketData {
+  string symbol = 1;
+  double best_bid = 2;
+  double best_ask = 3;
+  double bid_volume = 4;
+  double ask_volume = 5;
+  int64 timestamp = 6;
+}
+
+service MatchingEngine {
+  rpc SubmitOrder(OrderRequest) returns (OrderResponse);
+  rpc CancelOrder(CancelRequest) returns (CancelResponse);
+  rpc GetMarketData(MarketDataRequest) returns (MarketData);
+  rpc StreamTrades(MarketDataRequest) returns (stream Trade);
+  rpc GetIcebergStatus(CancelRequest) returns (IcebergOrderStatus);
+  rpc StreamIcebergStatus(MarketDataRequest) returns (stream IcebergOrderStatus);
+}

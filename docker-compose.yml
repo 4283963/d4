@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+
+  matching-engine:
+    build: ./matching-engine
+    ports:
+      - "50051:50051"
+    depends_on:
+      - redis
+    environment:
+      - GRPC_PORT=50051
+      - RISK_ANALYZER_URL=risk-analyzer:8000
+
+  risk-analyzer:
+    build: ./risk-analyzer
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MATCHING_ENGINE_URL=matching-engine:50051
